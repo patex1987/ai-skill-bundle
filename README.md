@@ -44,10 +44,10 @@ python3 .ai/render.py            # write
 python3 .ai/render.py --check    # CI gate: fails when generated outputs are stale
 ```
 
-Commit `.ai/`, `AGENTS.md`, and `GEMINI.md`. Keep the tool folders gitignored as
-with the previous `sync.sh` flow, and **add `.agents/`** to `.gitignore`: it is
+Commit `.ai/`, `AGENTS.md`, and `GEMINI.md`. Keep generated tool files gitignored, and **add `.agents/`** to `.gitignore`: it is
 new, and holds the shared skill copies for Codex, Cursor, and Gemini CLI. `aibundle.py status --repo R` shows pending
-upgrades and local drift.
+upgrades and local drift. Projects that share MCP servers also commit their native
+client configuration. See the [MCP guide](docs/mcp/README.md) for the Codex ignore exception.
 
 ### Ownership rules
 
