@@ -57,4 +57,3 @@ Test agreement: agreed (user, Q-06).
 - Docs impact: README Limits section done. The overview edit was deferred by the
   author to the next sweep. ADR candidate (token bucket) left for `adr`.
 - Validation: [api-rate-limit.md](../validation/api-rate-limit.md), verdict verified.
-
