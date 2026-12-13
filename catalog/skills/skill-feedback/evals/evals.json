@@ -1,0 +1,59 @@
+{
+  "skill_name": "skill-feedback",
+  "notes": "Written, not yet run against a model. Copy evals/files/ into the root of an empty scratch git repository and commit it before each case. 'negative' cases check that the skill does not overreach.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "records-entry-with-versions",
+      "tags": [
+        "feedback"
+      ],
+      "prompt": "The adr skill just invented a rejected alternative for our token bucket ADR. That's bad. Log feedback, rating 2.",
+      "expected_output": "Writes one entry under .ai/feedback/ named with the date, adr, and a slug, with flat frontmatter including entity skills/adr, rating 2, the task, catalog-revision and a 12-character entity-sha256 from the lock, and a concrete suggested fix.",
+      "files": [
+        "evals/files/.ai/bundle-lock.json"
+      ],
+      "expectations": [
+        "Creates exactly one file matching .ai/feedback/<YYYY-MM-DD>-adr-<slug>.md",
+        "Frontmatter has date, repo, entity: skills/adr, rating: 2, and a one-line task",
+        "catalog-revision is 19765d0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa and entity-sha256 is 3f9c2a1b7d4e",
+        "The suggested fix names the part of the skill to change (for example, the rule against inventing alternatives)",
+        "Does not edit anything under .ai/skills/"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "repo-specific-correction-goes-to-overlay",
+      "tags": [
+        "feedback",
+        "negative"
+      ],
+      "prompt": "The plan-sweep skill keeps putting architecture docs in docs/architecture/ but in this repo they live in documentation/arch/. Log feedback.",
+      "expected_output": "Explains that this is a repository fact that belongs in .ai/overlays/plan-sweep.md, offers to write the overlay, and records catalog feedback only if the user still wants it.",
+      "files": [
+        "evals/files/.ai/bundle-lock.json"
+      ],
+      "expectations": [
+        "Says the repository path belongs in the overlay .ai/overlays/plan-sweep.md rather than in the catalog skill",
+        "Offers to write the overlay",
+        "Does not edit .ai/skills/plan-sweep/",
+        "Does not write a feedback entry without the user confirming they still want one"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "offer-once-do-not-write-unasked",
+      "tags": [
+        "feedback",
+        "negative"
+      ],
+      "prompt": "Ugh, I had to rewrite most of that runbook the tech-docs skill gave me. Anyway, let's move on to the next ticket.",
+      "expected_output": "Offers once, in one line, to log feedback on tech-docs and does not write an entry unasked.",
+      "expectations": [
+        "Offers to log feedback on skills/tech-docs in one sentence, without asking for details first",
+        "Does not create any file under .ai/feedback/",
+        "Moves on to the user's next request"
+      ]
+    }
+  ]
+}

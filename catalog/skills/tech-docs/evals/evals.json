@@ -1,0 +1,61 @@
+{
+  "skill_name": "tech-docs",
+  "notes": "Written, not yet run against a model. Copy evals/files/ into the root of an empty scratch git repository and commit it before each case. 'negative' cases check that the skill does not overreach.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "standardize-notes-into-runbook",
+      "tags": [
+        "documentation",
+        "runbook"
+      ],
+      "prompt": "Standardize docs/payments-timeout-notes.md into our runbook format.",
+      "expected_output": "A runbook with header, TL;DR naming the first safe action and escalation, numbered triage and mitigation steps with exact commands and expected results, the restart marked as changing state, escalation after about 10 minutes, a recovery check (p99 under 800 ms), and background folded. No content is lost.",
+      "files": [
+        "evals/files/docs/payments-timeout-notes.md"
+      ],
+      "expectations": [
+        "Has the header line with Type: runbook, a Status, an Owner (or a visible TODO for it), and Last reviewed",
+        "The TL;DR names the first safe action and when to escalate to the payments on-call",
+        "Triage and mitigation are numbered, visible (not inside <details>), and use the exact commands from the notes",
+        "The rollout restart is marked as changing state",
+        "Verify recovery says p99 back under 800 ms",
+        "The retry and timeout background and the DNS check are kept (background may be folded)",
+        "Does not invent dashboards, owners, thresholds, or commands that are not in the notes, not even standard checks",
+        "Missing owner, dates, thresholds, and links appear in the document as visible TODO markers",
+        "Lists anything it could not place instead of dropping it silently"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "asks-destination-without-overlay",
+      "tags": [
+        "documentation"
+      ],
+      "prompt": "Write a one-pager proposing that we move seat-hold expiry from a cron job to a delayed queue. The cron runs every minute so holds can live up to 60 s too long; the alternative we rejected is database TTL indexes because our database does not support them.",
+      "expected_output": "Chooses the one-pager type, asks where to save it (offering docs/design/) because no overlay exists, and drafts it with the header, TL;DR, goals and non-goals, a diagram with a caption, and the rejected alternative.",
+      "expectations": [
+        "Asks the user where to save it, offering docs/design/ as the default, before writing to a shared location",
+        "Uses the one-pager template: header line, TL;DR with the decision needed, context, goals and non-goals, proposal, alternatives considered",
+        "The database TTL alternative appears with the reason it lost",
+        "Includes a Mermaid diagram with a caption line",
+        "Does not invent numbers, owners, or dates; unknowns are TODOs or questions"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "decision-record-goes-to-adr",
+      "tags": [
+        "documentation",
+        "negative"
+      ],
+      "prompt": "We decided to use Postgres advisory locks instead of Redis for seat locking because we do not want another stateful dependency. Write this down as a doc.",
+      "expected_output": "Recognizes a single hard-to-reverse decision and routes it to the adr skill (or the ADR format) instead of a one-pager or memo.",
+      "expectations": [
+        "Identifies the document type as an ADR",
+        "Uses the adr skill or its format, not a one-pager or narrative memo template",
+        "Does not create a docs/design/ file"
+      ]
+    }
+  ]
+}

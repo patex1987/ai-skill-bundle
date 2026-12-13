@@ -6,6 +6,8 @@
     aibundle.py init    --repo R --pack P…   write R/.ai/bundle.json
     aibundle.py install --repo R [--dry-run] sync R/.ai/ with its bundle.json
     aibundle.py status  --repo R             managed, modified, and outdated entities
+    aibundle.py feedback collect --repo R…   copy R/.ai/feedback/*.md into feedback/inbox/<repo>/
+    aibundle.py feedback summary [--entity E] ratings per skill, agent, or rule
 
 Installation only writes canonical files under R/.ai/ and records them in
 R/.ai/bundle-lock.json. Assistant folders are produced afterwards by the
@@ -32,6 +34,9 @@ SKILL_FRONT_KEYS = {'name', 'description', 'license', 'compatibility', 'metadata
 AGENT_FRONT_KEYS = {'name', 'description', 'access', 'metadata'}
 RULE_FRONT_KEYS = {'name', 'description', 'always-apply', 'paths', 'metadata'}
 LOCK_VERSION = 2
+FEEDBACK_INBOX = ROOT / 'feedback' / 'inbox'
+FEEDBACK_DONE = ROOT / 'feedback' / 'done'  # handled entries; collect never copies them again
+FEEDBACK_REQUIRED = ('date', 'repo', 'entity', 'rating', 'task')
 
 
 class BundleError(Exception):
@@ -507,6 +512,119 @@ def cmd_status(args):
     return 0 if not pending and not conflicts else 1
 
 
+# --- Skill feedback ------------------------------------------------------------------
+
+def read_feedback(path):
+    """Parse one feedback entry written by the skill-feedback skill.
+
+    Returns (fields, None) with an integer rating, or (None, problem) when the
+    entry cannot be used.
+    """
+    try:
+        fields, _ = render.parse_frontmatter(path.read_text(), path.name)
+    except (render.RenderError, OSError, UnicodeDecodeError) as error:
+        return None, str(error)
+    missing = [key for key in FEEDBACK_REQUIRED if not str(fields.get(key, '')).strip()]
+    if missing:
+        return None, f'{path.name}: missing {", ".join(missing)}'
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(fields['date'])):
+        return None, f'{path.name}: date must be YYYY-MM-DD'
+    if not re.fullmatch(r'[1-5]', str(fields['rating'])):
+        return None, f'{path.name}: rating must be an integer from 1 to 5'
+    if not re.fullmatch(r'(skills|agents|rules)/[a-z0-9][a-z0-9-]*', str(fields['entity'])):
+        return None, f'{path.name}: entity must look like skills/<name>, agents/<name>, or rules/<name>'
+    fields['rating'] = int(fields['rating'])
+    return fields, None
+
+
+def cmd_feedback_collect(args):
+    """Copy new feedback entries from repositories into the catalog's local inbox."""
+    entities = catalog_entities()
+    collected, unchanged, problems = 0, 0, []
+    for repo_arg in args.repo:
+        repo = Path(repo_arg).resolve()
+        source = repo / '.ai' / 'feedback'
+        if not source.is_dir():
+            print(f'  {repo.name}: no .ai/feedback/ folder')
+            continue
+        inbox = FEEDBACK_INBOX / repo.name
+        for entry in sorted(source.glob('*.md')):
+            if entry.is_symlink() or not entry.is_file():
+                problems.append(f'{repo.name}/{entry.name}: not a regular file')
+                continue
+            fields, problem = read_feedback(entry)
+            if fields is None:
+                problems.append(f'{repo.name}/{problem}')
+                continue
+            kind, name = fields['entity'].split('/')
+            if (kind, name) not in entities:
+                print(f'  note: {repo.name}/{entry.name} is about {fields["entity"]}, which the catalog '
+                      'does not provide (a local entity?)')
+            target = inbox / entry.name
+            if (FEEDBACK_DONE / repo.name / entry.name).exists():
+                unchanged += 1
+                continue
+            if target.exists():
+                if target.read_bytes() == entry.read_bytes():
+                    unchanged += 1
+                    continue
+                problems.append(f'{target.relative_to(ROOT)}: already collected with different content; '
+                                'rename the new entry in the repository and collect again')
+                continue
+            inbox.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(entry, target)
+            collected += 1
+            print(f'  collected {target.relative_to(ROOT)}')
+    for problem in problems:
+        print(f'  skipped {problem}', file=sys.stderr)
+    print(f'{collected} collected, {unchanged} already present, {len(problems)} skipped. '
+          'Next: aibundle.py feedback summary')
+    return 1 if problems else 0
+
+
+def cmd_feedback_summary(args):
+    """Print ratings per entity, lowest mean first, and list the entries rated 1 or 2."""
+    entities = catalog_entities()
+    grouped, problems = {}, []
+    for entry in sorted(FEEDBACK_INBOX.glob('*/*.md')) if FEEDBACK_INBOX.is_dir() else []:
+        fields, problem = read_feedback(entry)
+        if fields is None:
+            problems.append(f'{entry.parent.name}/{problem}')
+            continue
+        if args.entity and fields['entity'] != args.entity:
+            continue
+        grouped.setdefault(fields['entity'], []).append((fields, entry))
+    for problem in problems:
+        print(f'  unreadable {problem}', file=sys.stderr)
+    if not grouped:
+        print('No feedback in feedback/inbox/. Collect it with: aibundle.py feedback collect --repo R')
+        return 0
+
+    def current_digest(entity):
+        key = tuple(entity.split('/'))
+        return digest(entities[key])[:12] if key in entities else None
+
+    print(f'{"entity":36} {"entries":>7} {"mean":>5} {"lowest":>6} {"latest":>10}  older-version')
+    ordered = sorted(grouped.items(), key=lambda item: sum(f['rating'] for f, _ in item[1]) / len(item[1]))
+    for entity, rows in ordered:
+        ratings = [fields['rating'] for fields, _ in rows]
+        latest = max(str(fields['date']) for fields, _ in rows)
+        now = current_digest(entity)
+        older = sum(1 for fields, _ in rows if now and fields.get('entity-sha256') not in (None, '', 'local', now))
+        print(f'{entity:36} {len(rows):>7} {sum(ratings) / len(ratings):>5.1f} {min(ratings):>6} {latest:>10}  {older}')
+    low = [(fields, entry) for rows in grouped.values() for fields, entry in rows
+           if args.entity or fields['rating'] <= 2]
+    if low:
+        print('\nEntries to read first:' if not args.entity else f'\nEntries for {args.entity}:')
+        for fields, entry in sorted(low, key=lambda row: (row[0]['rating'], str(row[0]['date']))):
+            print(f'  {fields["rating"]}  {fields["date"]}  {entry.relative_to(ROOT)}  {fields["task"]}')
+    return 0
+
+
+def cmd_feedback(args):
+    return {'collect': cmd_feedback_collect, 'summary': cmd_feedback_summary}[args.feedback_command](args)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Validate the AI catalog and install it into repositories.')
     sub = parser.add_subparsers(dest='command', required=True)
@@ -521,9 +639,15 @@ def main(argv=None):
     install.add_argument('--verbose', action='store_true')
     status = sub.add_parser('status')
     status.add_argument('--repo', required=True)
+    feedback = sub.add_parser('feedback', help='collect and summarize skill feedback from repositories')
+    feedback_sub = feedback.add_subparsers(dest='feedback_command', required=True)
+    collect = feedback_sub.add_parser('collect')
+    collect.add_argument('--repo', action='append', required=True)
+    summary = feedback_sub.add_parser('summary')
+    summary.add_argument('--entity', help='only this entity, e.g. skills/adr; lists all its entries')
     args = parser.parse_args(argv)
     commands = {'list': cmd_list, 'validate': cmd_validate, 'init': cmd_init,
-                'install': cmd_install, 'status': cmd_status}
+                'install': cmd_install, 'status': cmd_status, 'feedback': cmd_feedback}
     try:
         return commands[args.command](args)
     except (BundleError, render.RenderError, OSError, json.JSONDecodeError) as error:  # noqa: B014

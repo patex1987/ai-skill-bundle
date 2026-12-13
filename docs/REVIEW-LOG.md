@@ -586,3 +586,81 @@ The existing `rust-axum` pack carries the skill and reference.
   and render check passed. At the user's request, the recommendation service's
   existing `.ai/sync.sh` published the updated guidance. Service code adoption
   is tracked by issue #20.
+
+## Readability, documentation suite, and skill feedback
+
+Five new skills, a `docs` pack, and a feedback loop from consuming repositories
+back to the catalog. Research and sources are in
+`docs/research_notes/documentation-standards.md`.
+
+- **`readable-writing`** (`balanced/low`, `docs`): the first-screen rule (title
+  states the outcome, TL;DR with impact and ask), four layers, and `<details>`
+  for logs, background, and analysis, never for asks, acceptance criteria,
+  warnings, or incident steps. `references/ticket-templates.md` has bug, story,
+  task, spike, and epic templates and notes on GitHub issue forms.
+- **`code-readability`** (`balanced/medium`, `review`): the newcomer test (understand
+  a unit from names, signatures, and doc comments alone), naming, function and
+  module rules, contract doc comments, and a SOLID table that says when each
+  principle pays and what over-application looks like. It defers to the language
+  style skills. The `readability-maintainability` agent now lists it in
+  `metadata.skills` and applies the newcomer test in step 1, so the `review` pack
+  carries the skill.
+- **`tech-docs`** (`balanced/medium`, `docs`): one template per type (one-pager,
+  narrative memo, architecture overview, runbook, feature request, explainer), a
+  shared header line and TL;DR, destination resolution (overlay, then ask, local
+  Markdown by default), write, standardize, and audit modes, and optional
+  knowledge-base excerpts handed to the knowledge base's own ingest workflow. ADRs
+  route to `adr`, tickets to `readable-writing`. The architecture overview restates
+  same layout as `plan-sweep`'s `architecture-docs.md`; both now carry the header
+  line, TL;DR, and System context section (see the review fixes below).
+- **`mermaid-diagrams`** (`balanced/low`, `docs`): diagram choice by the reader's
+  question, about 15 nodes, captions and `accTitle`/`accDescr`, the syntax traps
+  from the 2026-11-07 research, and a render check with `mmdc` when available.
+- **`skill-feedback`** (`fast/low`, `core`): one Markdown file per entry in
+  `.ai/feedback/` with a 1–5 rating, the task, the four papercut fields, and the
+  catalog revision and entity digest from the lock. It routes repository facts to
+  overlays and never edits managed skills. `plan-sweep` offers it as a destination
+  for lessons about a skill.
+- **`aibundle.py feedback collect|summary`:** collect copies valid entries into
+  `feedback/inbox/<repo>/` (gitignored), skips identical, invalid, conflicting, or
+  already handled (`feedback/done/`) entries, and reports them. The summary ranks
+  entities by mean rating, counts entries given against an older digest, and lists
+  entries rated 1 or 2. Documented in `docs/skill-feedback.md`.
+- **Tests and checks:** `DocsAndReadabilityEntities` and `SkillFeedback` in
+  `tests/test_aibundle.py`. Validation, the full suite, and a scratch install,
+  render, and feedback collection passed.
+- **Evals:** three cases each for the four new writing and feedback skills,
+  including one negative case each. `mermaid-diagrams` has none yet.
+- **Eval run (2026-12-13):** every case ran twice in isolated scratch folders,
+  with the skill library and without it, and a separate agent graded the outputs
+  blind against the expectations. With skills: 52/53; without: 33/53
+  (readable-writing 12/12 vs 9/12, code-readability 13/13 vs 11/13, tech-docs
+  15/16 vs 7/16, skill-feedback 12/12 vs 6/12). The one failure with skills was a
+  runbook that added a standard command not in the source notes; `runbook.md` now
+  forbids that. Expectations the grader found ambiguous were tightened. Several
+  expectations pass without the skill too (code-readability cases 2 and 3,
+  tech-docs case 3), so they guard against regressions rather than show value.
+- **Independent review fixes:** a fresh reviewer checked the five skills against
+  Anthropic's skill-authoring best practices. Changes:
+  - Narrower triggers: `readable-writing` no longer claims every Markdown file,
+    and documents with their own template keep it. `code-readability` no longer
+    loads on every edit; it triggers on readability requests and on languages
+    without a style skill.
+  - `tech-docs` names `principal-engineer-planner` and `codebase-research` for
+    plans and research write-ups. It uses a path the request names or an existing
+    folder before asking, and it writes in-repository files directly with a diff.
+  - The architecture overview no longer defers to `plan-sweep` on every
+    difference. The two layouts are aligned, and it keeps the established
+    "Last verified against <commit>" line instead of `Last reviewed`.
+  - Fixed contradictions: when to write the TL;DR, doc comments only where the
+    signature does not state the contract.
+  - OpenSpec mapping corrected: requirements go in `specs/<capability>/spec.md`
+    under `## ADDED Requirements`, not in `proposal.md`.
+  - C4 is marked as experimental in Mermaid.
+  - `skill-feedback` refuses entities that are not catalog-managed, and it never
+    edits rendered tool folders.
+  - Not changed: the reviewer suggested replacing the seat-hold domain examples
+    with a neutral one. They are generic enough for the portability lint, so this
+    is left as a later cleanup.
+- **Not done:** nothing is installed in consuming repositories. Marketplace
+  packaging is tracked as a backlog issue.

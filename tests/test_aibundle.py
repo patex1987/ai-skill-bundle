@@ -492,6 +492,110 @@ class LifecycleEntities(unittest.TestCase):
         self.assertIn('## 19. As-built', template)
 
 
+class DocsAndReadabilityEntities(unittest.TestCase):
+    """Readability skills, the documentation suite, and skill feedback."""
+
+    SKILLS = ROOT / 'catalog' / 'skills'
+
+    def pack(self, name):
+        return json.loads((ROOT / 'packs' / f'{name}.json').read_text())
+
+    def test_docs_pack_holds_the_documentation_suite(self):
+        self.assertEqual(set(self.pack('docs')['skills']),
+                         {'readable-writing', 'tech-docs', 'mermaid-diagrams', 'adr'})
+
+    def test_every_document_type_has_a_template_with_header_and_tldr(self):
+        for name in ('one-pager', 'narrative-memo', 'architecture-overview', 'runbook',
+                     'feature-request', 'explainer'):
+            text = (self.SKILLS / 'tech-docs/references' / f'{name}.md').read_text()
+            self.assertIn('Type: ', text, name)
+            self.assertIn('Status: ', text, name)
+            self.assertIn('**TL;DR:**', text, name)
+
+    def test_readability_agent_applies_the_code_readability_skill(self):
+        front, _ = render.parse_frontmatter((ROOT / 'catalog/agents/readability-maintainability.md').read_text(),
+                                            'agent')
+        self.assertEqual(front['metadata']['skills'], ['code-readability'])
+        self.assertIn('code-readability', self.pack('review')['skills'])
+
+    def test_skill_feedback_is_in_core_and_offered_by_plan_sweep(self):
+        self.assertIn('skill-feedback', self.pack('core')['skills'])
+        self.assertIn('skill-feedback', (self.SKILLS / 'plan-sweep/SKILL.md').read_text())
+
+    def test_new_skills_have_evals_with_a_negative_case(self):
+        for name in ('readable-writing', 'code-readability', 'tech-docs', 'skill-feedback'):
+            cases = json.loads((self.SKILLS / name / 'evals/evals.json').read_text())['evals']
+            self.assertGreaterEqual(len(cases), 3, name)
+            self.assertTrue(any('negative' in c.get('tags', []) for c in cases), name)
+
+
+FEEDBACK_ENTRY = """---
+date: 2026-12-01
+repo: service-a
+entity: skills/adr
+rating: {rating}
+task: Record an ADR
+entity-sha256: {sha}
+---
+
+## What happened
+
+It invented a rejected alternative.
+"""
+
+
+class SkillFeedback(Workspace):
+    def entry(self, name, rating=2, sha='000000000000', repo=None):
+        folder = (repo or self.repo) / '.ai' / 'feedback'
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(FEEDBACK_ENTRY.format(rating=rating, sha=sha))
+
+    def inbox(self):
+        return self.catalog / 'feedback' / 'inbox' / self.repo.name
+
+    def test_collect_copies_new_entries_once_and_summary_ranks_them(self):
+        self.entry('2026-12-01-adr-invented.md', rating=1)
+        self.entry('2026-12-02-adr-ok.md', rating=4)
+        first = self.bundle('feedback', 'collect', '--repo', self.repo)
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.assertTrue((self.inbox() / '2026-12-01-adr-invented.md').is_file())
+        self.assertIn('2 collected', first.stdout)
+        again = self.bundle('feedback', 'collect', '--repo', self.repo)
+        self.assertIn('0 collected, 2 already present', again.stdout)
+        done = self.catalog / 'feedback' / 'done' / self.repo.name
+        done.mkdir(parents=True)
+        (self.inbox() / '2026-12-02-adr-ok.md').rename(done / '2026-12-02-adr-ok.md')
+        self.bundle('feedback', 'collect', '--repo', self.repo)
+        self.assertFalse((self.inbox() / '2026-12-02-adr-ok.md').exists(), 'handled entries are not collected again')
+        (done / '2026-12-02-adr-ok.md').rename(self.inbox() / '2026-12-02-adr-ok.md')
+
+        summary = self.bundle('feedback', 'summary')
+        self.assertEqual(summary.returncode, 0, summary.stderr)
+        row = next(line for line in summary.stdout.splitlines() if line.startswith('skills/adr'))
+        self.assertEqual(row.split()[1:5], ['2', '2.5', '1', '2026-12-01'])
+        self.assertEqual(row.split()[-1], '2', 'both entries judged an older version of the skill')
+        self.assertIn('2026-12-01-adr-invented.md', summary.stdout)
+        self.assertNotIn('2026-12-02-adr-ok.md', summary.stdout, 'only low ratings are listed by default')
+        detail = self.bundle('feedback', 'summary', '--entity', 'skills/adr')
+        self.assertIn('2026-12-02-adr-ok.md', detail.stdout)
+
+    def test_invalid_and_conflicting_entries_are_skipped(self):
+        self.entry('2026-12-01-adr-bad.md', rating=9)
+        self.entry('2026-12-01-adr-fine.md')
+        result = self.bundle('feedback', 'collect', '--repo', self.repo)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('rating must be an integer from 1 to 5', result.stderr)
+        self.assertFalse((self.inbox() / '2026-12-01-adr-bad.md').exists())
+        self.entry('2026-12-01-adr-fine.md', rating=3)
+        conflict = self.bundle('feedback', 'collect', '--repo', self.repo)
+        self.assertIn('already collected with different content', conflict.stderr)
+
+    def test_summary_without_feedback_explains_how_to_collect(self):
+        result = self.bundle('feedback', 'summary')
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('feedback collect', result.stdout)
+
+
 class Frontmatter(unittest.TestCase):
     def test_round_trip_quotes_risky_scalars(self):
         data = {'name': 'x', 'description': 'Uses: colons, #hashes and "quotes"', 'flag': True,

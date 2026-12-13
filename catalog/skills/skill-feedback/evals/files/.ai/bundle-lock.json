@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "catalog": {"revision": "19765d0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+  "packs": ["core"],
+  "entities": {
+    "skills/adr": {"sha256": "3f9c2a1b7d4e5f60718293a4b5c6d7e8f9012345678901234567890abcdef12", "packs": ["core"]},
+    "skills/plan-sweep": {"sha256": "aa11bb22cc33dd44ee55ff6677889900aabbccddeeff00112233445566778899", "packs": ["core"]}
+  }
+}
