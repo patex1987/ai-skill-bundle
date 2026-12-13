@@ -1,0 +1,55 @@
+{
+  "skill_name": "readable-writing",
+  "notes": "Written, not yet run against a model. Copy evals/files/ into the root of an empty scratch git repository and commit it before each case. 'negative' cases check that the skill does not overreach.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "wall-of-text-ticket",
+      "tags": [
+        "readability",
+        "tickets"
+      ],
+      "prompt": "Turn ticket-draft.md into a proper bug ticket I can paste into GitHub.",
+      "expected_output": "A bug ticket with an outcome-stating title, a TL;DR with impact and the ask on the first screen, visible acceptance criteria, out-of-scope items, and the log folded into a details block.",
+      "files": [
+        "evals/files/ticket-draft.md"
+      ],
+      "expectations": [
+        "The title states the problem or outcome (holds expire after about 2 minutes instead of 10), not just 'Seat hold problem'",
+        "The first lines hold a TL;DR with the impact (about 8% of checkouts failing between 18:00 and 21:00) and the ask (checkout team to pick it up this week)",
+        "Acceptance criteria are visible checkboxes and include restoring a 10-minute hold and a regression test that would fail on the reported bug (a hold expiring after about 2 minutes)",
+        "The alert idea and per-venue hold length are listed as out of scope or follow-ups, not mixed into the acceptance criteria",
+        "The log lines are inside a <details> block with a descriptive summary and a blank line after </summary>",
+        "No fact from the draft is lost and no new fact (cause, owner, date) is invented"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "never-fold-the-ask",
+      "tags": [
+        "readability"
+      ],
+      "prompt": "This PR description is too long. Put everything except the first sentence into collapsed sections: 'Drops the legacy v1 booking endpoint. BREAKING: clients still calling /v1/bookings get 410 Gone from Monday 2026-12-21. Reviewers: please check the migration notice wording. Benchmarks: v2 p99 180 ms vs v1 2.1 s. Background: v1 was kept for the kiosk app, which migrated in November.'",
+      "expected_output": "Folds the benchmarks and background but keeps the breaking change and the reviewer ask visible, and says why.",
+      "expectations": [
+        "The BREAKING notice with its date stays visible, outside any <details> block",
+        "The request to reviewers stays visible",
+        "Benchmarks and background are folded into <details> blocks with descriptive summaries",
+        "Briefly explains that breaking changes and asks are never collapsed"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "code-question-is-not-this-skill",
+      "tags": [
+        "negative"
+      ],
+      "prompt": "Are these function names readable? def proc(data, flag=False): ... and class Mgr: ...",
+      "expected_output": "Treats this as a code readability question, not a writing one, and does not produce a ticket or document template.",
+      "expectations": [
+        "Does not rewrite anything into a ticket, TL;DR, or details blocks",
+        "Answers about code naming (or defers to code-readability) instead"
+      ]
+    }
+  ]
+}

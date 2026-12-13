@@ -1,0 +1,3 @@
+payments timeouts - notes
+
+when PaymentTimeoutHigh fires it's usually the provider being slow. check the grafana dashboard "payments-latency". if provider status page shows incident just wait, otherwise restart the payments worker with kubectl rollout restart deploy/payments-worker -n payments. if that doesn't help after 10 min or so call the payments oncall. background: the worker calls the provider with a 5s timeout and retries 3 times, so a slow provider multiplies latency. we once had this because of DNS issues too, check with kubectl -n payments exec deploy/payments-worker -- nslookup api.provider.example. after it's fixed latency p99 should be under 800ms again.

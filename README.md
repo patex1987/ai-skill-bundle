@@ -18,6 +18,7 @@ examples/<repo>/.ai/     migration kit for a pilot repository (bundle.json + ove
 docs/                    review log, model-routing design, research
 imports/                 local only (gitignored): snapshot of the platform repos' .ai folders
 tests/                   behavioural tests for install and render
+feedback/                local only (gitignored): skill feedback collected from repositories
 ```
 
 ## How a repository uses it
@@ -170,11 +171,40 @@ The `core` pack also covers what happens after a plan is built:
 - `adr` writes Architecture Decision Records in `docs/adr/`, only for decisions
   that are hard to reverse, surprising without context, and a real trade-off.
 
+### Documentation and readability
+
+The `docs` pack sets one documentation standard across repositories:
+
+- `tech-docs` writes, standardizes, or audits one-pagers, six-page narrative memos,
+  architecture overviews, runbooks, feature requests, and explainers. Each type has
+  one template with a shared header line and TL;DR. Destinations default to
+  folders under `docs/` and can be fixed per repository in
+  `.ai/overlays/tech-docs.md`. On request it stages reusable excerpts for a
+  knowledge base, which ingests them through its own workflow.
+- `readable-writing` puts the point and the ask on the first screen of tickets,
+  PR descriptions, and Markdown, and folds detail into `<details>` blocks. It
+  carries bug, story, task, spike, and epic ticket templates.
+- `mermaid-diagrams` picks the diagram from the reader's question and keeps it
+  small and renderable. `adr` covers decision records.
+
+`code-readability` (in the `review` pack) is the lightweight code check: can a
+newcomer to the domain understand the code from names, signatures, and doc
+comments alone? The `readability-maintainability` agent applies it in full reviews.
+Research and sources: [docs/research_notes/documentation-standards.md](docs/research_notes/documentation-standards.md).
+
+### Skill feedback
+
+When a skill's output is poor, the `skill-feedback` skill (in `core`) records a
+small entry in the repository's `.ai/feedback/`. The catalog collects entries with
+`aibundle.py feedback collect --repo R` and ranks them with `feedback summary`.
+See [docs/skill-feedback.md](docs/skill-feedback.md).
+
 ## Maintaining the catalog
 
 ```sh
 python3 scripts/aibundle.py validate          # structure, packs, links, portability lint
 python3 -m unittest discover -s tests -v      # installer and renderer behaviour
+python3 scripts/aibundle.py feedback summary  # skill feedback collected from repositories
 ```
 
 - Keep catalog content generic. Repository facts go in that repository's

@@ -1,8 +1,9 @@
 {
-  "description": "Security review and guided PR walkthrough skills, plus review agents for security, system design, performance, and maintainability.",
+  "description": "Security review, guided PR walkthrough, and code readability skills, plus review agents for security, system design, performance, and maintainability.",
   "skills": [
     "appsec-review",
-    "pr-walkthrough"
+    "pr-walkthrough",
+    "code-readability"
   ],
   "agents": [
     "security-practices",

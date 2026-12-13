@@ -8,3 +8,6 @@ imports/
 
 # Cargo build output from eval fixtures (editors build them automatically)
 target/
+
+# Skill feedback collected from repositories (aibundle.py feedback collect)
+feedback/

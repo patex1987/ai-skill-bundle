@@ -16,14 +16,21 @@ the first approved edit needs it.
 
 ## `overview.md` sections
 
-```md
+~~~md
 # Architecture Overview
 
+Type: architecture overview · Status: current · Owner: <team>
 Last verified against <commit> on <YYYY-MM-DD>.
+
+> **TL;DR:** <what the system does, its main parts, and its most important constraint, in two or three sentences.>
 
 ## Purpose and boundaries
 
 <What this repository does and what it deliberately does not do.>
+
+## System context
+
+<A small diagram of who and what the system talks to, with a caption.>
 
 ## Components
 
@@ -44,7 +51,11 @@ Last verified against <commit> on <YYYY-MM-DD>.
 ## Known gaps
 
 <Known limits, debt, and unverified areas, each with a link to an issue where one exists.>
-```
+~~~
+
+The `tech-docs` skill, when installed, uses the same layout with fuller section
+guidance. Older overviews without the header line or TL;DR stay valid; add them
+when you next edit the document.
 
 ## Rules
 

@@ -1,0 +1,9 @@
+{
+  "description": "Documentation standard: readable tickets and Markdown, document templates (one-pager, narrative memo, architecture overview, runbook, feature request, explainer), Mermaid diagrams, and ADRs.",
+  "skills": [
+    "readable-writing",
+    "tech-docs",
+    "mermaid-diagrams",
+    "adr"
+  ]
+}

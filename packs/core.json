@@ -8,7 +8,8 @@
     "plan-validation",
     "model-routing",
     "plan-sweep",
-    "adr"
+    "adr",
+    "skill-feedback"
   ],
   "agents": [
     "scout",

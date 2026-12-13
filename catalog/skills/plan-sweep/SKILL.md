@@ -45,7 +45,9 @@ Send one proposal per plan, and make no changes yet:
     its significance test;
   - lesson: offer the destinations (a repository overlay, an agent instruction
     rule, a lint or check, a hook, or a user memory where the tool has one) and let
-    the author choose;
+    the author choose. When the lesson is that a catalog skill or agent misled the
+    work, also offer skill feedback: record it with the `skill-feedback` skill so
+    the catalog can fix it for every repository;
   - nowhere: say why.
 - **Deletions:** list every file to delete on its own line, with its full path and
   whether git tracks it. Say plainly that an untracked file cannot be recovered

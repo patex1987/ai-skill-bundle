@@ -1,0 +1,59 @@
+{
+  "skill_name": "code-readability",
+  "notes": "Written, not yet run against a model. Copy evals/files/ into the root of an empty scratch git repository and commit it before each case. 'negative' cases check that the skill does not overreach.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "newcomer-test-finds-vague-names",
+      "tags": [
+        "readability"
+      ],
+      "prompt": "Do a quick readability pass on holds.py.",
+      "expected_output": "Applies the newcomer test and reports at most five findings: vague names (Mgr, proc, data, d, res, flag, TTL without unit), the boolean flag argument that makes the function both query and delete, and missing doc comments, each with path:line and a small fix.",
+      "files": [
+        "evals/files/holds.py"
+      ],
+      "expectations": [
+        "States at least one newcomer question the code fails, such as what proc does or what TTL's unit is",
+        "Flags the flag=False argument that switches between listing and deleting, and suggests two named functions (for example find_expired_holds and delete_expired_holds)",
+        "Suggests domain names for Mgr, proc, data, d, res, and a unit-bearing name such as HOLD_TTL_SECONDS",
+        "Asks for or adds doc comments that state the contract (what is returned, side effects), not ones that restate the code",
+        "Reports no more than five findings with path:line references, folding naming nits together, and does not rewrite the file before the user agrees to the breaking renames"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "readable-code-gets-no-busywork",
+      "tags": [
+        "readability",
+        "negative"
+      ],
+      "prompt": "Make pricing.py more readable and SOLID.",
+      "expected_output": "Recognizes the module already passes the newcomer test, and declines to add classes, interfaces, or strategy patterns that would only add indirection.",
+      "files": [
+        "evals/files/pricing.py"
+      ],
+      "expectations": [
+        "Says the module is already readable and names what makes it so (unit in names, contract doc comments, named constant)",
+        "Does not introduce classes, interfaces, abstract base classes, or a strategy pattern",
+        "Explains that SOLID is applied where a specific pain exists, and none is present here",
+        "Proposes at most a minor change, or none"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "writes-code-that-passes-the-test",
+      "tags": [
+        "readability"
+      ],
+      "prompt": "Write a Python function that tells whether a seat hold has expired, given when it was created and the current time. Holds last 10 minutes.",
+      "expected_output": "A small function with a predicate name, unit-bearing parameter or constant names, and a doc comment stating the contract.",
+      "expectations": [
+        "The function name reads as a predicate, such as is_hold_expired",
+        "The 10-minute duration is a named constant or parameter whose name or type carries the unit",
+        "A doc comment states what is returned and how the boundary (exactly 10 minutes) is treated",
+        "No class or abstraction is introduced for this single function"
+      ]
+    }
+  ]
+}
