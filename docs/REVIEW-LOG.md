@@ -566,3 +566,23 @@ The catalog skill still told agents to read `index.md` first, which costs about
   went from 4 to 8 notes, and `tags` from 358 to 401 distinct tags.
 - **Not done:** no evals exist for this skill, and nothing is reinstalled in
   consuming repositories. They pick the change up with `aibundle.py install`.
+
+## Follow-up: Rust test doubles and test support
+
+`rust-testing` now explains when to use fakes, stubs, and interaction spies, where
+to put shared support, and how producers can publish fakes or HTTP fixtures.
+Its reference gives a port example, release feature checks, and a Clippy matrix.
+The existing `rust-axum` pack carries the skill and reference.
+
+- **Local checks:** Rust, Cargo, and Clippy 1.96.1 compiled and tested the port
+  example with and without its feature. An integration test used the downstream
+  fake and paused time with Tokio 1.48.0 and ran the built binary. The release
+  graph and compiler invocations excluded both dev-only features. A separate
+  Clippy probe reproduced the target-specific unfulfilled lint expectation.
+- **Source checks:** the local OpenTelemetry SDK 0.32.1 and tracing 0.1.44
+  sources confirm the exporter and scoped subscriber facilities. No live
+  collector or HTTP transport was exercised.
+- **Bundle and adoption:** validation, 48 Python tests, and a scratch install
+  and render check passed. At the user's request, the recommendation service's
+  existing `.ai/sync.sh` published the updated guidance. Service code adoption
+  is tracked by issue #20.
