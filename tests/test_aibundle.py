@@ -492,6 +492,29 @@ class LifecycleEntities(unittest.TestCase):
         self.assertIn('## 19. As-built', template)
 
 
+class CatalogWhitespace(unittest.TestCase):
+    """Installed copies must pass a consuming repository's `git diff --check`."""
+
+    def test_no_trailing_whitespace_or_blank_line_at_eof(self):
+        tracked = subprocess.run(
+            ['git', 'ls-files', 'catalog'], cwd=ROOT, check=True,
+            capture_output=True, text=True,
+        ).stdout.split()
+        problems = []
+        for name in tracked:
+            path = ROOT / name
+            try:
+                text = path.read_text(encoding='utf-8')
+            except (UnicodeDecodeError, FileNotFoundError):
+                continue
+            if text.endswith('\n\n'):
+                problems.append(f'{name}: blank line at end of file')
+            for number, line in enumerate(text.splitlines(), 1):
+                if line != line.rstrip(' \t'):
+                    problems.append(f'{name}:{number}: trailing whitespace')
+        self.assertEqual(problems, [])
+
+
 class DocsAndReadabilityEntities(unittest.TestCase):
     """Readability skills, the documentation suite, and skill feedback."""
 

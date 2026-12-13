@@ -664,3 +664,11 @@ back to the catalog. Research and sources are in
     is left as a later cleanup.
 - **Not done:** nothing is installed in consuming repositories. Marketplace
   packaging is tracked as a backlog issue.
+
+## Fix: trailing blank line in eval fixtures
+
+- The `adr` and `plan-sweep` eval fixture `docs/plans/api-rate-limit.md` ended
+  with a blank line. Once installed, consuming repositories whose CI runs
+  `git diff --check` against the base branch failed.
+- `CatalogWhitespace` in `tests/test_aibundle.py` now rejects trailing
+  whitespace and a blank line at end of file in any tracked catalog file.
